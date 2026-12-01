@@ -204,6 +204,7 @@ def _dist_to_counts(d: np.ndarray, r_min: float = 0.0, r_max: float = 8.0, n_gri
     counts = np.zeros((n_grid,))
     dr = (r_max - r_min) / (n_grid - 1)  # end points are on grid
     indices = np.array(np.floor((d - r_min + 0.5 * dr) / dr), dtype=int)
+    indices = indices[(indices >= 0) & (indices < n_grid)]
 
     unique, val_counts = np.unique(indices, return_counts=True)
     counts[unique] = val_counts
