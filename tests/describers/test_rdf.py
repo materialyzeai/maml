@@ -4,9 +4,11 @@ import unittest
 
 import numpy as np
 import pytest
+from pymatgen.core import Lattice, Structure
 from pymatgen.util.testing import PymatgenTest
 
 from maml.describers import RadialDistributionFunction
+from maml.describers._rdf import _dist_to_counts
 
 
 class TestRDF(PymatgenTest):
@@ -51,8 +53,6 @@ class TestRDF(PymatgenTest):
 
 def test_isolated_site_has_empty_rdf():
     """A site with no neighbors within r_max yields an empty rdf/cn dict."""
-    from pymatgen.core import Lattice, Structure
-
     s = Structure(Lattice.cubic(20), ["Li", "Li", "O"], [[0, 0, 0], [0.1, 0, 0], [0.5, 0.5, 0.5]])
     rdf = RadialDistributionFunction(r_max=4)
     _, rdfs = rdf.get_site_rdf(s)
@@ -97,10 +97,8 @@ def test_gaussian_smoothing_preserves_peak_and_area():
         assert site_smooth[0][key].sum() == pytest.approx(site_sharp[0][key].sum(), rel=1e-6)
 
 
-def test_out_of_range_distances_ignored():
-    """Distances outside [r_min - dr/2, r_max + dr/2) must not wrap around or raise IndexError."""
-    from pymatgen.core import Lattice, Structure
-
+def test_distances_below_first_bin_ignored():
+    """Distances below the first bin do not contribute to either RDF."""
     # Pair at d = 1.5 A is below r_min = 2.0 A; previously wrapped via negative index into r = 3.6 A.
     s_short = Structure(Lattice.cubic(10.0), ["Li", "Li"], [[0, 0, 0], [0.15, 0, 0]])
     rdf = RadialDistributionFunction(r_min=2.0, r_max=4.0, n_grid=21)
@@ -114,11 +112,15 @@ def test_out_of_range_distances_ignored():
     _, species_rdf_narrow = rdf_narrow.get_species_rdf(s_short)
     np.testing.assert_array_equal(species_rdf_narrow, 0)
 
-    # Pair right on self.cutoff == r_max + dr/2 previously raised IndexError (index == n_grid).
-    s_upper = Structure(Lattice.cubic(10.0), ["Li", "Li"], [[0, 0, 0], [0.405, 0, 0]])
-    rdf_upper = RadialDistributionFunction(r_min=0.0, r_max=4.0, n_grid=41)
-    _, species_rdf_upper = rdf_upper.get_species_rdf(s_upper)
-    np.testing.assert_array_equal(species_rdf_upper, 0)
+
+def test_out_of_range_bin_indices_ignored():
+    """Exact distances exercise the negative index and the exclusive upper edge."""
+    rdf = RadialDistributionFunction(r_min=2.0, r_max=4.0, n_grid=5)
+    distances = np.array([rdf.r_min - rdf.dr, rdf.r_min, rdf.r_max, rdf.cutoff])
+
+    counts = _dist_to_counts(distances, r_min=rdf.r_min, r_max=rdf.r_max, n_grid=rdf.n_grid)
+
+    np.testing.assert_array_equal(counts, [1, 0, 0, 0, 1])
 
 
 if __name__ == "__main__":

@@ -16,7 +16,12 @@ if TYPE_CHECKING:
 
 
 class RadialDistributionFunction:
-    """Calculator for radial distribution function."""
+    """Calculator for radial distribution function.
+
+    Coordination numbers are cumulative counts over the RDF bins.
+    Neighbors closer than the lower edge of the first bin (`r_min - dr / 2`)
+    are excluded.
+    """
 
     def __init__(
         self,
