@@ -44,6 +44,15 @@ class DistinctSitePropertyTest(PymatgenTest):
         descriptor = describer.transform_one(self.li2o)
         self.assertAlmostEqual(descriptor.iloc[0]["2c-Z"], 3)
 
+    def test_wyckoffs_from_each_structure(self):
+        describer = DistinctSiteProperty(properties=["Z"])
+        describer.transform_one(self.li2o)
+        nacl = Structure.from_spacegroup(225, Lattice.cubic(5.69169), ["Na", "Cl"], [[0, 0, 0], [0, 0, 0.5]])
+        descriptor = describer.transform_one(nacl)
+        assert describer.wyckoffs is None
+        assert descriptor.iloc[0]["4a-Z"] == 11
+        assert descriptor.iloc[0]["4b-Z"] == 17
+
 
 class CoulomMatrixTest(unittest.TestCase):
     def setUp(self):

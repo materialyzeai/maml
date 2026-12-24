@@ -143,9 +143,8 @@ class DistinctSiteProperty(BaseDescriber):
         symm = a.get_symmetrized_structure()
         data = []
         names = []
-        if self.wyckoffs is None:
-            self.wyckoffs = symm.wyckoff_symbols
-        for w in self.wyckoffs:
+        wyckoffs = symm.wyckoff_symbols if self.wyckoffs is None else self.wyckoffs
+        for w in wyckoffs:
             site = symm.equivalent_sites[symm.wyckoff_symbols.index(w)][0]
             for p in self.properties:
                 data.append(getattr(site.specie, p))
